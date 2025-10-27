@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1049876753961",
+    "project_id": "cotufa-crm",
+    "storage_bucket": "cotufa-crm.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1049876753961:android:5c2f3886ea12d788923638",
+        "android_client_info": {
+          "package_name": "com.example.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD1pM2YyN1iykpztB-3ot-FcHmtWiLmBx8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
