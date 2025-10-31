@@ -1,5 +1,37 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+class InteractionAttachment {
+  final String fileName;
+  final String fileUrl;
+  final String fileType; // image, document, audio, etc.
+  final int fileSize;
+
+  InteractionAttachment({
+    required this.fileName,
+    required this.fileUrl,
+    required this.fileType,
+    required this.fileSize,
+  });
+
+  Map<String, dynamic> toMap() {
+    return {
+      'file_name': fileName,
+      'file_url': fileUrl,
+      'file_type': fileType,
+      'file_size': fileSize,
+    };
+  }
+
+  factory InteractionAttachment.fromMap(Map<String, dynamic> map) {
+    return InteractionAttachment(
+      fileName: map['file_name'] as String? ?? '',
+      fileUrl: map['file_url'] as String? ?? '',
+      fileType: map['file_type'] as String? ?? '',
+      fileSize: map['file_size'] as int? ?? 0,
+    );
+  }
+}
+
 class Interaction {
   final String id;
   final String leadId;
@@ -9,6 +41,7 @@ class Interaction {
   final String createdBy; // User ID who created the interaction
   final String createdByEmail;
   final DateTime createdAt;
+  final List<InteractionAttachment> attachments;
 
   Interaction({
     required this.id,
@@ -19,9 +52,18 @@ class Interaction {
     required this.createdBy,
     required this.createdByEmail,
     required this.createdAt,
+    this.attachments = const [],
   });
 
   factory Interaction.fromFirestore(Map<String, dynamic> data, String id) {
+    List<InteractionAttachment> attachments = [];
+    if (data['attachments'] != null) {
+      final attachmentsList = data['attachments'] as List<dynamic>;
+      attachments = attachmentsList
+          .map((item) => InteractionAttachment.fromMap(item as Map<String, dynamic>))
+          .toList();
+    }
+
     return Interaction(
       id: id,
       leadId: data['lead_id'] as String? ?? '',
@@ -31,6 +73,7 @@ class Interaction {
       createdBy: data['created_by'] as String? ?? '',
       createdByEmail: data['created_by_email'] as String? ?? '',
       createdAt: (data['created_at'] as Timestamp?)?.toDate() ?? DateTime.now(),
+      attachments: attachments,
     );
   }
 
@@ -43,6 +86,7 @@ class Interaction {
       'created_by': createdBy,
       'created_by_email': createdByEmail,
       'created_at': Timestamp.fromDate(createdAt),
+      'attachments': attachments.map((a) => a.toMap()).toList(),
     };
   }
 
@@ -56,6 +100,7 @@ class Interaction {
     String? createdBy,
     String? createdByEmail,
     DateTime? createdAt,
+    List<InteractionAttachment>? attachments,
   }) {
     return Interaction(
       id: id ?? this.id,
@@ -66,6 +111,7 @@ class Interaction {
       createdBy: createdBy ?? this.createdBy,
       createdByEmail: createdByEmail ?? this.createdByEmail,
       createdAt: createdAt ?? this.createdAt,
+      attachments: attachments ?? this.attachments,
     );
   }
 }

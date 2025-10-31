@@ -231,6 +231,24 @@ class _LeadDetailScreenState extends State<LeadDetailScreen> {
                     ),
                     const SizedBox(height: 12),
                     
+                    if (widget.lead.contactPhone.isNotEmpty) ...[
+                      _InfoRow(
+                        icon: Icons.phone,
+                        label: 'Phone',
+                        value: widget.lead.contactPhone,
+                      ),
+                      const SizedBox(height: 12),
+                    ],
+                    
+                    if (widget.lead.contactEmail.isNotEmpty) ...[
+                      _InfoRow(
+                        icon: Icons.email,
+                        label: 'Email',
+                        value: widget.lead.contactEmail,
+                      ),
+                      const SizedBox(height: 12),
+                    ],
+                    
                     _InfoRow(
                       icon: Icons.description,
                       label: 'Description',
@@ -606,6 +624,48 @@ class _InteractionCard extends StatelessWidget {
                 color: Colors.grey[700],
               ),
             ),
+            
+
+            
+            // Attachments
+            if (interaction.attachments.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: interaction.attachments.map((attachment) {
+                  return Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: Colors.orange.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(6),
+                      border: Border.all(color: Colors.orange.withValues(alpha: 0.3)),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          _getAttachmentIcon(attachment.fileName),
+                          size: 16,
+                          color: Colors.orange,
+                        ),
+                        const SizedBox(width: 4),
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 150),
+                          child: Text(
+                            attachment.fileName,
+                            style: const TextStyle(fontSize: 12),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                }).toList(),
+              ),
+            ],
+            
             const SizedBox(height: 8),
             Row(
               children: [
@@ -630,5 +690,17 @@ class _InteractionCard extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  IconData _getAttachmentIcon(String fileName) {
+    final extension = fileName.split('.').last.toLowerCase();
+    if (['jpg', 'jpeg', 'png', 'gif'].contains(extension)) {
+      return Icons.image;
+    } else if (['pdf'].contains(extension)) {
+      return Icons.picture_as_pdf;
+    } else if (['doc', 'docx'].contains(extension)) {
+      return Icons.description;
+    }
+    return Icons.attach_file;
   }
 }

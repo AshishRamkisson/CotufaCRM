@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import '../models/lead.dart';
@@ -80,35 +81,12 @@ class FirestoreService {
   // Get leads owned by or shared with the user
   Stream<List<Lead>> getUserLeads(String userId, String userEmail) {
     try {
-      // First, get the stream of leads owned by the user
-      final ownedLeadsStream = _db
-          .collection('leads')
-          .where('owner_id', isEqualTo: userId)
-          .snapshots()
-          .map((snapshot) => snapshot.docs
-              .map((doc) => Lead.fromFirestore(doc.data(), doc.id))
-              .toList());
-
-      // Get the stream of shared leads
-      final sharedLeadsStream = _db
-          .collection('lead_shares')
-          .where('shared_with_email', isEqualTo: userEmail)
-          .snapshots()
-          .asyncMap((shareSnapshot) async {
-        List<Lead> sharedLeads = [];
-        for (var shareDoc in shareSnapshot.docs) {
-          final leadId = shareDoc.data()['lead_id'] as String;
-          final leadDoc = await _db.collection('leads').doc(leadId).get();
-          if (leadDoc.exists) {
-            sharedLeads.add(Lead.fromFirestore(leadDoc.data()!, leadDoc.id));
-          }
-        }
-        return sharedLeads;
-      });
-
-      // Combine both streams
-      return ownedLeadsStream.asyncMap((ownedLeads) async {
-        final sharedLeads = await sharedLeadsStream.first;
+      // Create a stream controller for the combined results
+      late StreamController<List<Lead>> controller;
+      List<Lead> ownedLeads = [];
+      List<Lead> sharedLeads = [];
+      
+      void emitCombined() {
         final allLeads = [...ownedLeads, ...sharedLeads];
         
         // Remove duplicates based on lead ID
@@ -117,8 +95,64 @@ class FirestoreService {
           uniqueLeads[lead.id] = lead;
         }
         
-        return uniqueLeads.values.toList();
+        controller.add(uniqueLeads.values.toList());
+      }
+      
+      // Stream of leads owned by the user
+      final ownedLeadsStream = _db
+          .collection('leads')
+          .where('owner_id', isEqualTo: userId)
+          .snapshots()
+          .map((snapshot) => snapshot.docs
+              .map((doc) => Lead.fromFirestore(doc.data(), doc.id))
+              .toList());
+
+      // Stream of shared leads
+      final sharedLeadsStream = _db
+          .collection('lead_shares')
+          .where('shared_with_email', isEqualTo: userEmail)
+          .snapshots()
+          .asyncMap((shareSnapshot) async {
+        List<Lead> leads = [];
+        for (var shareDoc in shareSnapshot.docs) {
+          final leadId = shareDoc.data()['lead_id'] as String;
+          final leadDoc = await _db.collection('leads').doc(leadId).get();
+          if (leadDoc.exists) {
+            leads.add(Lead.fromFirestore(leadDoc.data()!, leadDoc.id));
+          }
+        }
+        return leads;
       });
+
+      // Subscribe to both streams
+      StreamSubscription? ownedSub;
+      StreamSubscription? sharedSub;
+      
+      controller = StreamController<List<Lead>>(
+        onListen: () {
+          ownedSub = ownedLeadsStream.listen(
+            (leads) {
+              ownedLeads = leads;
+              emitCombined();
+            },
+            onError: controller.addError,
+          );
+          
+          sharedSub = sharedLeadsStream.listen(
+            (leads) {
+              sharedLeads = leads;
+              emitCombined();
+            },
+            onError: controller.addError,
+          );
+        },
+        onCancel: () {
+          ownedSub?.cancel();
+          sharedSub?.cancel();
+        },
+      );
+      
+      return controller.stream;
     } catch (e) {
       if (kDebugMode) {
         debugPrint('Error getting user leads: $e');

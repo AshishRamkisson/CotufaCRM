@@ -21,6 +21,8 @@ class _CreateLeadScreenState extends State<CreateLeadScreen> {
 
   late TextEditingController _companyNameController;
   late TextEditingController _contactNameController;
+  late TextEditingController _contactPhoneController;
+  late TextEditingController _contactEmailController;
   late TextEditingController _descriptionController;
   late String _selectedStatus;
   late DateTime _selectedDate;
@@ -42,6 +44,12 @@ class _CreateLeadScreenState extends State<CreateLeadScreen> {
     _contactNameController = TextEditingController(
       text: widget.leadToEdit?.contactName ?? '',
     );
+    _contactPhoneController = TextEditingController(
+      text: widget.leadToEdit?.contactPhone ?? '',
+    );
+    _contactEmailController = TextEditingController(
+      text: widget.leadToEdit?.contactEmail ?? '',
+    );
     _descriptionController = TextEditingController(
       text: widget.leadToEdit?.leadDescription ?? '',
     );
@@ -53,6 +61,8 @@ class _CreateLeadScreenState extends State<CreateLeadScreen> {
   void dispose() {
     _companyNameController.dispose();
     _contactNameController.dispose();
+    _contactPhoneController.dispose();
+    _contactEmailController.dispose();
     _descriptionController.dispose();
     super.dispose();
   }
@@ -85,6 +95,8 @@ class _CreateLeadScreenState extends State<CreateLeadScreen> {
         final updatedLead = widget.leadToEdit!.copyWith(
           companyName: _companyNameController.text.trim(),
           contactName: _contactNameController.text.trim(),
+          contactPhone: _contactPhoneController.text.trim(),
+          contactEmail: _contactEmailController.text.trim(),
           leadDescription: _descriptionController.text.trim(),
           status: _selectedStatus,
           date: _selectedDate,
@@ -105,6 +117,8 @@ class _CreateLeadScreenState extends State<CreateLeadScreen> {
           id: '',
           companyName: _companyNameController.text.trim(),
           contactName: _contactNameController.text.trim(),
+          contactPhone: _contactPhoneController.text.trim(),
+          contactEmail: _contactEmailController.text.trim(),
           leadDescription: _descriptionController.text.trim(),
           status: _selectedStatus,
           date: _selectedDate,
@@ -190,6 +204,44 @@ class _CreateLeadScreenState extends State<CreateLeadScreen> {
                 validator: (value) {
                   if (value == null || value.trim().isEmpty) {
                     return 'Please enter contact name';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 16),
+
+              // Contact Phone
+              TextFormField(
+                controller: _contactPhoneController,
+                decoration: InputDecoration(
+                  labelText: 'Phone Number',
+                  hintText: 'Enter contact phone number',
+                  prefixIcon: const Icon(Icons.phone),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                keyboardType: TextInputType.phone,
+              ),
+              const SizedBox(height: 16),
+
+              // Contact Email
+              TextFormField(
+                controller: _contactEmailController,
+                decoration: InputDecoration(
+                  labelText: 'Email Address',
+                  hintText: 'Enter contact email',
+                  prefixIcon: const Icon(Icons.email),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                keyboardType: TextInputType.emailAddress,
+                validator: (value) {
+                  if (value != null && value.trim().isNotEmpty) {
+                    if (!value.contains('@')) {
+                      return 'Please enter a valid email';
+                    }
                   }
                   return null;
                 },
